@@ -7,12 +7,11 @@ This is DBN-AIO's fork of [Niko1221/Strata](https://github.com/Niko1221/Strata),
 | Question | Answer |
 |---|---|
 | Upstream | https://github.com/Niko1221/Strata (MIT) |
-| Where we work | The DBN-AIO Forgejo forge. This GitHub repo, `DBN-AIO/strata`, is the public mirror. |
+| Where we work | A private forge. This GitHub repo, `DBN-AIO/strata`, is the public mirror of the branches below. |
 | What `main` is | A copy of upstream `main` as of 2026-11-02 (release 0.2.10). We make no commits to it. |
 | What we add | Expert servers and a conductor that talks to them: `--expert-server`, `--remote-experts` |
 | Where our work is | The `remote-experts` branch and the branches listed below |
 | License | MIT, same as upstream. The `LICENSE` file is unchanged. |
-| Last commit on our work | 2026-11-25 (`remote-experts`) |
 
 ## What we add
 
@@ -26,38 +25,21 @@ Strata normally runs a Mixture-of-Experts model on one computer. With remote exp
 | GPU expert server | `--expert-server-gpu` keeps the served experts in video memory of helper GPUs |
 | Windows server | `strata-expert-server.exe`, built with MSVC, serves a Linux conductor |
 | Security | A shared secret in `STRATA_EXPERT_TOKEN` (HMAC handshake). A server refuses a non-loopback address without a token of 16 or more characters. For a trusted local network only. |
-| Planner | `tools/remote_experts_plan.py` turns a host list into the exact server and conductor commands (branch `claude/strata-remote-plan`) |
 | Guard | `tools/check_no_homelab.py` fails a change that adds private addresses or site-specific names to this public repo |
 
 If an expert server goes down, the conductor computes those experts itself and reconnects later. The text it generates is the same either way for the CPU server. The GPU server rounds differently, so its text can differ.
 
-Read `docs/REMOTE_EXPERTS.md` on the `remote-experts` branch first. It has the design, every flag, the security notes, the wire protocol and measured runs. `docs/DEEPSEEK41_SPLIT.md` and `docs/QWEN_MAX.md` on the later branches cover DeepSeek-V4.1-Flash and Qwen3.8-Max.
+Read `docs/REMOTE_EXPERTS.md` on the `remote-experts` branch first. It has the design, every flag, the security notes, the wire protocol and measured runs. `docs/DEEPSEEK41_SPLIT.md` and `docs/QWEN_MAX.md` on the same branch cover DeepSeek-V4.1-Flash and Qwen3.8-Max.
 
 ## Branches
 
-Only `main` and `remote-experts` are meant for general use. The rest are work in progress.
-
 | Branch | What it holds |
 |---|---|
-| `main` | Upstream, unchanged |
-| `remote-experts` | The integrated work: expert server, conductor, hardening, CI socket probe, the guard. Start here. |
-| `remote-experts-hardening` | The first two commits: the feature, then a hardening review |
-| `cpu-only-build` | The CPU-only expert server and a Linux CPU-only CI build |
-| `windows-expert-server` | Windows (MSVC) build of the expert server |
-| `claude/strata-pr1-hardening` | Pack bounds checks; fail closed on a token downgrade; scrub of site-specific text |
-| `claude/strata-small-hardening` | Random nonce from the OS, no test hooks in release builds, strict flag parsing, token length |
-| `claude/strata-ci-probe-limits` | Per-source handshake cap, idle and slow-sender limits, a socket probe in CI |
-| `claude/strata-remote-plan` | The host planner and its tests |
-| `max2/cpu-server-identity` | Server sets model identity and top-k so a hardened conductor accepts it |
-| `dsv41-remote-experts` | DeepSeek-V4.1-Flash split across hosts; GPU expert server; prompt path through the servers; request pipelining |
-| `max2/b2-gpu-experts`, `max2/b3-prefill-net`, `max2/b5-pipelining` | The B2 (GPU experts), B3 (prompt path) and B5 (pipelining) steps, one per branch |
-| `max2/s1-dspark-split` to `max2/s7-chunked-prefill` | Numbered slices: S1 DSpark drafter in the split layout, S2 GPU experts, S3 popularity-aware placement, S4 conductor computes its own experts while servers answer, S5 prompt through the servers, S6 NVMe-first storage tiers, S7 chunked prefill |
-| `max2/sm120-build` | Build scripts for a Blackwell (sm_120) GPU expert server |
-| `max2/ci-tmpdir` | CI scratch files go to a disk directory, not the runner's small temp space |
-| `qwen-max-shapes` | Remote experts for the `qwen35moe` shape, a synthetic Max-shaped model, a geometry tool |
-| `rc/0.1.30` | An old upstream release-candidate line, kept as a reference |
+| `main` | Upstream, unchanged (plus this README section) |
+| `remote-experts` | The integrated work: expert server, conductor, hardening, CI socket probe, DeepSeek split, GPU expert servers, the guard. Start here. |
+| `remote-experts-hardening` | The feature with a hardening review, as one commit on `main` |
 
-The branches are not a straight line. Most grew from the same first commits, and some were merged into each other. `remote-experts` is the reviewed, cleaned tip; the slice branches were made earlier and are not all merged into it. Use `git log origin/main..<branch>` to see exactly what a branch adds to upstream.
+Use `git log origin/main..<branch>` to see exactly what a branch adds to upstream. Other work in progress is kept privately and lands here when it is reviewed and free of site-specific text.
 
 ## Try it
 
