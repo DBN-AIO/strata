@@ -1,0 +1,24 @@
+name: No site-specific text
+
+# Fails a branch that adds a private address, a real GPU UUID, a home directory or a site-specific word (tools/check_no_homelab.py).
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Fetch main
+        run: git fetch --no-tags origin main:refs/remotes/origin/main
+      - name: Guard self-test
+        run: python3 tools/test_check_no_homelab.py
+      - name: Added lines and commit metadata
+        run: python3 tools/check_no_homelab.py --base origin/main
