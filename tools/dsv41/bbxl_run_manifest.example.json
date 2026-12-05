@@ -1,0 +1,47 @@
+{
+  "_comment": "BBXL combined real-weights run: site paths for tools/dsv41/bbxl_realweights_run.py. Hosts come from fleet.json (S6); this file says how to reach and run on them. Replace every <...>. The plan lines are what plan_split.py printed (docs/DEEPSEEK41_SPLIT.md 'Placement' / 'Popularity-aware placement'); 'before' = no popularity, 'after' = --popularity with the real prompt-mix count. Run it ON the conductor (the conductor host).",
+  "engine": {
+    "host": "conductor",
+    "bin": "<path>\\strata-dsv41.exe",
+    "pack": "<conductor pack: layers it keeps, or the whole pack>",
+    "token_file": "<conductor path of the expert token file>",
+    "extra_flags": ["--max-context", "20000"]
+  },
+  "hosts": {
+    "conductor": {"os": "windows", "gpu": {"uuid": "<GPU-uuid of the conductor's card>", "min_free_mib": 30000}},
+    "cpu-host": {"ssh": "<user>@192.0.2.11", "os": "linux", "remote_log_dir": "/var/tmp"},
+    "gpu-host": {"ssh": "<user>@192.0.2.10", "os": "linux", "remote_log_dir": "/var/tmp",
+            "gpu": {"uuid": "GPU-00000000-0000-0000-0000-000000000000", "min_free_mib": 3000}}
+  },
+  "plans": {
+    "before": {
+      "remote_experts": "<the plan_split.py line without --popularity, e.g. 192.0.2.10:7840=0-39/0-127,192.0.2.11:7840=0-39/128-255>",
+      "servers": [
+        {"host": "gpu-host", "bin": "/home/<user>/strata/build/strata-dsv41-expert-server", "gpu_bin": "/home/<user>/strata/build/strata-dsv41-expert-server-gpu",
+         "pack": "<mount>/strata/dsv41/slice-before", "listen": "0.0.0.0:7840", "serve_layers": "0-39", "serve_experts": "0-127",
+         "cpu_threads": 5, "gpu_uuid": "GPU-00000000-0000-0000-0000-000000000000", "gpu_vram_gb": 20, "token_file": "<remote path of the expert token file>"},
+        {"host": "cpu-host", "bin": "<srv-dir>/build/strata-dsv41-expert-server",
+         "pack": "/dev/shm/strata/slice-before", "listen": "0.0.0.0:7840", "serve_layers": "0-39", "serve_experts": "128-255", "cpu_threads": 6,
+         "token_file": "<remote path of the expert token file>"}
+      ]
+    },
+    "after": {
+      "remote_experts": "<the line with --popularity>",
+      "perm": "<conductor path of perm.bin>",
+      "profile": "<conductor path of mix-counts.bin>",
+      "servers": [
+        {"host": "gpu-host", "bin": "/home/<user>/strata/build/strata-dsv41-expert-server", "gpu_bin": "/home/<user>/strata/build/strata-dsv41-expert-server-gpu",
+         "pack": "<mount>/strata/dsv41/slice-after", "listen": "0.0.0.0:7840", "serve_layers": "0-39", "serve_experts": "0-127",
+         "cpu_threads": 5, "gpu_uuid": "GPU-00000000-0000-0000-0000-000000000000", "gpu_vram_gb": 20, "token_file": "<remote path of the expert token file>"},
+        {"host": "cpu-host", "bin": "<srv-dir>/build/strata-dsv41-expert-server",
+         "pack": "/dev/shm/strata/slice-after", "listen": "0.0.0.0:7840", "serve_layers": "0-39", "serve_experts": "128-255", "cpu_threads": 6,
+         "token_file": "<remote path of the expert token file>"}
+      ]
+    }
+  },
+  "prompts": {"2k": "<ids file, 2048+ token ids of the prompt mix>", "16k": "<ids file, 16384+ token ids>"},
+  "vocab": 129280,
+  "runs": 3,
+  "decode_tokens": 128,
+  "ready_timeout_s": 900
+}
