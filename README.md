@@ -1,3 +1,95 @@
+# DBN-AIO fork of Strata
+
+This is DBN-AIO's fork of [Niko1221/Strata](https://github.com/Niko1221/Strata), the local AI engine and app described below the line. All credit for Strata goes to Niko1221 and the Strata contributors. We keep this fork to work on one thing: **remote experts**, which spread one large model across several computers on a local network.
+
+## At a glance
+
+| Question | Answer |
+|---|---|
+| Upstream | https://github.com/Niko1221/Strata (MIT) |
+| Where we work | The DBN-AIO Forgejo forge. This GitHub repo, `DBN-AIO/strata`, is the public mirror. |
+| What `main` is | A copy of upstream `main` as of 2026-11-02 (release 0.2.10). We make no commits to it. |
+| What we add | Expert servers and a conductor that talks to them: `--expert-server`, `--remote-experts` |
+| Where our work is | The `remote-experts` branch and the branches listed below |
+| License | MIT, same as upstream. The `LICENSE` file is unchanged. |
+| Last commit on our work | 2026-11-25 (`remote-experts`) |
+
+## What we add
+
+Strata normally runs a Mixture-of-Experts model on one computer. With remote experts, some of the model's layers have their experts served by other computers. Only small activation blocks and result rows cross the network. The weights stay where they are.
+
+| Piece | What it is |
+|---|---|
+| Expert server | `strata --expert-server --listen ADDR:PORT --serve-layers A-B ...` serves the experts of layers A to B |
+| CPU-only expert server | `strata-expert-server`: the same server with no GPU and no CUDA, built with `-DSTRATA_ENABLE_CUDA=OFF` |
+| Conductor | The normal Strata command plus `--remote-experts HOST:PORT=A-B[,HOST2:PORT=C-D]` |
+| GPU expert server | `--expert-server-gpu` keeps the served experts in video memory of helper GPUs |
+| Windows server | `strata-expert-server.exe`, built with MSVC, serves a Linux conductor |
+| Security | A shared secret in `STRATA_EXPERT_TOKEN` (HMAC handshake). A server refuses a non-loopback address without a token of 16 or more characters. For a trusted local network only. |
+| Planner | `tools/remote_experts_plan.py` turns a host list into the exact server and conductor commands (branch `claude/strata-remote-plan`) |
+| Guard | `tools/check_no_homelab.py` fails a change that adds private addresses or site-specific names to this public repo |
+
+If an expert server goes down, the conductor computes those experts itself and reconnects later. The text it generates is the same either way for the CPU server. The GPU server rounds differently, so its text can differ.
+
+Read `docs/REMOTE_EXPERTS.md` on the `remote-experts` branch first. It has the design, every flag, the security notes, the wire protocol and measured runs. `docs/DEEPSEEK41_SPLIT.md` and `docs/QWEN_MAX.md` on the later branches cover DeepSeek-V4.1-Flash and Qwen3.8-Max.
+
+## Branches
+
+Only `main` and `remote-experts` are meant for general use. The rest are work in progress.
+
+| Branch | What it holds |
+|---|---|
+| `main` | Upstream, unchanged |
+| `remote-experts` | The integrated work: expert server, conductor, hardening, CI socket probe, the guard. Start here. |
+| `remote-experts-hardening` | The first two commits: the feature, then a hardening review |
+| `cpu-only-build` | The CPU-only expert server and a Linux CPU-only CI build |
+| `windows-expert-server` | Windows (MSVC) build of the expert server |
+| `claude/strata-pr1-hardening` | Pack bounds checks; fail closed on a token downgrade; scrub of site-specific text |
+| `claude/strata-small-hardening` | Random nonce from the OS, no test hooks in release builds, strict flag parsing, token length |
+| `claude/strata-ci-probe-limits` | Per-source handshake cap, idle and slow-sender limits, a socket probe in CI |
+| `claude/strata-remote-plan` | The host planner and its tests |
+| `max2/cpu-server-identity` | Server sets model identity and top-k so a hardened conductor accepts it |
+| `dsv41-remote-experts` | DeepSeek-V4.1-Flash split across hosts; GPU expert server; prompt path through the servers; request pipelining |
+| `max2/b2-gpu-experts`, `max2/b3-prefill-net`, `max2/b5-pipelining` | The B2 (GPU experts), B3 (prompt path) and B5 (pipelining) steps, one per branch |
+| `max2/s1-dspark-split` to `max2/s7-chunked-prefill` | Numbered slices: S1 DSpark drafter in the split layout, S2 GPU experts, S3 popularity-aware placement, S4 conductor computes its own experts while servers answer, S5 prompt through the servers, S6 NVMe-first storage tiers, S7 chunked prefill |
+| `max2/sm120-build` | Build scripts for a Blackwell (sm_120) GPU expert server |
+| `max2/ci-tmpdir` | CI scratch files go to a disk directory, not the runner's small temp space |
+| `qwen-max-shapes` | Remote experts for the `qwen35moe` shape, a synthetic Max-shaped model, a geometry tool |
+| `rc/0.1.30` | An old upstream release-candidate line, kept as a reference |
+
+The branches are not a straight line. Most grew from the same first commits, and some were merged into each other. `remote-experts` is the reviewed, cleaned tip; the slice branches were made earlier and are not all merged into it. Use `git log origin/main..<branch>` to see exactly what a branch adds to upstream.
+
+## Try it
+
+Build and run commands are in `docs/REMOTE_EXPERTS.md` on the `remote-experts` branch. In short, from that branch:
+
+```sh
+# a server host with no GPU (x86-64 Linux)
+cmake -S . -B build-cpu -DCMAKE_BUILD_TYPE=Release -DSTRATA_ENABLE_CUDA=OFF
+cmake --build build-cpu --target strata-expert-server -j8
+export STRATA_EXPERT_TOKEN=<16 or more random characters>
+strata-expert-server --pack PACK --native SHARD1.gguf --expert-server --listen 192.0.2.10:7840 --serve-layers 38-43
+
+# the conductor: your usual Strata command plus
+strata ... --remote-experts 192.0.2.10:7840=38-43
+```
+
+The addresses above are documentation examples. Use your own, set the same token on both sides, and firewall the server port to the conductor only. Do not expose an expert server to the internet.
+
+Building and installing Strata itself is unchanged: see `docs/SOURCE_INSTALL.md` and the upstream README below.
+
+## How changes land
+
+Work happens on the forge. Changes arrive as a branch and a pull request into `remote-experts` (or the branch they extend), with review before merge. The `main` branch only follows upstream. Anything that is good for everyone is better sent to upstream at Niko1221/Strata. This GitHub repo is a mirror, so please open issues and pull requests for upstream's features there.
+
+A change that adds a private address or a site-specific name is refused by `tools/check_no_homelab.py`.
+
+## License
+
+MIT. See `LICENSE`: "Copyright (c) 2026 Niko1221 and the Strata contributors". Our additions are offered under the same license. Third-party code under `third_party/` keeps its own licenses.
+
+---
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="apps/host/public/brand/strata-lockup-dark.svg">
