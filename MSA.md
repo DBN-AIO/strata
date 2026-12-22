@@ -72,7 +72,7 @@ This fork publishes no releases. The built-in updater reads upstream's release f
 
 ## Security
 
-For a trusted local network only. The protocol is plain TCP and is not encrypted. Set `STRATA_EXPERT_TOKEN` to the same random value of 16 or more characters on both ends. The server refuses a non-loopback address with no token, unless `STRATA_EXPERT_ALLOW_NO_TOKEN=1` is set. The code on `remote-experts` does **not** check how long the token is, although `README.md` says it does. Firewall the server port to the conductor.
+For a trusted local network only. The protocol is plain TCP and is not encrypted. Set `STRATA_EXPERT_TOKEN` to the same random value of 16 or more characters on both ends. The server refuses a non-loopback address with no token, unless `STRATA_EXPERT_ALLOW_NO_TOKEN=1` is set. The code on `remote-experts` does **not** check how long the token is. `README.md` on the `remote-experts` branch still says a shorter token is refused. Firewall the server port to the conductor.
 
 ## How to recover
 

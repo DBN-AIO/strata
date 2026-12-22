@@ -24,7 +24,7 @@ Strata normally runs a Mixture-of-Experts model on one computer. With remote exp
 | Conductor | The normal Strata command plus `--remote-experts HOST:PORT=A-B[,HOST2:PORT=C-D]` |
 | GPU expert server | `--expert-server-gpu` keeps the served experts in video memory of helper GPUs |
 | Windows server | `strata-expert-server.exe`, built with MSVC, serves a Linux conductor |
-| Security | A shared secret in `STRATA_EXPERT_TOKEN` (HMAC handshake). A server refuses a non-loopback address without a token of 16 or more characters. For a trusted local network only. |
+| Security | A shared secret in `STRATA_EXPERT_TOKEN` (HMAC handshake). A server refuses a non-loopback address with no token, unless `STRATA_EXPERT_ALLOW_NO_TOKEN=1` is set. Use 16 or more random characters; the code on `remote-experts` does not check the length. For a trusted local network only. |
 | Guard | `tools/check_no_homelab.py` fails a change that adds private addresses or site-specific names to this public repo |
 
 If an expert server goes down, the conductor computes those experts itself and reconnects later. The text it generates is the same either way for the CPU server. The GPU server rounds differently, so its text can differ.
